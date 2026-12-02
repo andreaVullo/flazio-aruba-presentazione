@@ -7,22 +7,28 @@ var bPrev=d.getElementById('prev'),bNext=d.getElementById('next'),bFs=d.getEleme
 var touch=!!(W.matchMedia&&W.matchMedia('(pointer: coarse)').matches);
 var IM=W.__IM||null,BASE=W.__BASE||'assets/img/';
 var top=true;try{top=W.parent===W;}catch(e){top=false;}
-var rot=false,vw=0,vh=0,FW=0,FH=0;
+var rot=false,vw=0,vh=0,FW=0,FH=0,Z=1,vpWant='',vpTry=0;
 if(touch)B.classList.add('touch');
 function inside(t,sel){return !!(t&&t.closest&&t.closest(sel));}
 S.forEach(function(s){for(var i=0;i<s.children.length;i++){var c=s.children[i];if(getComputedStyle(c).position!=='absolute')break;c.style.zIndex='-1';}});
 [].forEach.call(d.querySelectorAll('img[data-crop]'),function(im){var p=im.getAttribute('data-crop').trim().split(/\s+/);if(p.length>=3)im.style.objectPosition=p[1]+' '+p[2];});
 function hydrate(i){if(i<0||i>=N)return;[].forEach.call(S[i].querySelectorAll('img[data-i]'),function(im){var k=im.getAttribute('data-i');im.removeAttribute('data-i');im.src=IM?IM[k]:BASE+k;});}
+/* Dentro una pagina per telefono con viewport stretto e fisso (Flazio: width=321) il browser ingrandisce la pagina, fino a 2,2 volte in orizzontale. iOS disegna ogni livello animato dello stage 1920x1080 a quell'ingrandimento per il pixel ratio: la memoria finisce e la pagina va in crash. Qui il viewport della pagina che ospita viene allargato a circa la misura dello stage, cosi' i livelli costano pochi MB. */
+function hostVp(){if(top||!touch)return null;try{var h=W.frameElement;if(!h)return null;var pd=h.ownerDocument,pw=pd.defaultView;if(!pw||pw.parent!==pw||pw.getComputedStyle(h).position!=='fixed')return null;var m=pd.querySelector('meta[name="viewport"]');if(!m){m=pd.createElement('meta');m.setAttribute('name','viewport');(pd.head||pd.documentElement).appendChild(m);}return m;}catch(e){return null;}}
+function fitHost(){var m=hostVp();if(!m)return false;var want='width='+(rot?1080:1920)+', user-scalable=no';if(m.getAttribute('content')===want)return false;if(want===vpWant){if(++vpTry>3)return false;}else{vpWant=want;vpTry=0;}m.setAttribute('content',want);return true;}
 function size(){
-vw=W.innerWidth;vh=W.innerHeight;if(!vw||!vh)return;
+vw=W.innerWidth;vh=W.innerHeight;if(!vw||!vh)return false;
 rot=touch&&vh>vw;B.classList.toggle('rot',rot);
+var moved=fitHost();
 FW=rot?vh:vw;FH=rot?vw:vh;
 var st=frame.style;st.width=FW+'px';st.height=FH+'px';st.transform=rot?'translate('+vw+'px,0) rotate(90deg)':'none';
 var z=1;try{var sw=Math.min(screen.width,screen.height);if(touch&&sw>0)z=Math.max(1,Math.min(vw,vh)/sw);}catch(e){}
+Z=z;
 st.setProperty('--b',(touch?Math.min(Math.max(FH*.115,40*z),54*z):46)+'px');
 st.setProperty('--nf',(touch?Math.min(Math.max(FH*.044,14*z),18*z):17)+'px');
 var aw=view.clientWidth,ah=view.clientHeight,k=Math.min(aw/1920,ah/1080);
 stage.style.transform='translate('+((aw-1920*k)/2)+'px,'+((ah-1080*k)/2)+'px) scale('+k+')';
+return moved;
 }
 function P(t){return rot?{x:t.clientY,y:vw-t.clientX}:{x:t.clientX,y:t.clientY};}
 function groups(s){var m={},ks=[];[].forEach.call(s.querySelectorAll('.fragment'),function(f){var k=+(f.getAttribute('data-fragment-index')||0);if(!m[k]){m[k]=[];ks.push(k);}m[k].push(f);});ks.sort(function(a,b){return a-b});return ks.map(function(k){return m[k]});}
@@ -74,8 +80,8 @@ frame.addEventListener('touchmove',function(e){if(!T)return;var p=P(e.touches[0]
 frame.addEventListener('touchend',function(e){if(!T)return;var t=T,p=P(e.changedTouches[0]),dx=p.x-t.x,dy=p.y-t.y,ax=Math.abs(dx),ay=Math.abs(dy);T=null;
 if(e.cancelable)e.preventDefault();
 if(t.n){wake();return;}
-if(Math.max(ax,ay)>Math.min(56,FW*.07)){((ax>=ay?dx:dy)<0)?next():prev();}
-else if(ax<14&&ay<14&&Date.now()-t.t<500){if(B.classList.contains('pfs')&&!B.classList.contains('show')){wake();return;}(p.x<FW*.3)?prev():next();}
+if(Math.max(ax,ay)>Math.min(56*Z,FW*.07)){((ax>=ay?dx:dy)<0)?next():prev();}
+else if(ax<14*Z&&ay<14*Z&&Date.now()-t.t<500){if(B.classList.contains('pfs')&&!B.classList.contains('show')){wake();return;}(p.x<FW*.3)?prev():next();}
 wake();},{passive:false});
 frame.addEventListener('touchcancel',function(){T=null;});
 view.addEventListener('click',function(e){if(touch||inside(e.target,'.bar')||inside(e.target,'#notes'))return;var p=P(e);(p.x<FW*.3)?prev():next();wake();});
@@ -94,9 +100,13 @@ W.addEventListener('orientationchange',function(){setTimeout(size,120);setTimeou
 if(W.visualViewport)W.visualViewport.addEventListener('resize',size);
 if(top)W.addEventListener('hashchange',function(){var n=parseInt(location.hash.slice(1),10);if(n&&n-1!==cur)show(n-1,false);});
 W.__deck={next:next,prev:prev,show:show,notes:notes,fs:fs,state:function(){var s=state();return{slide:cur+1,of:N,step:s.v,steps:s.g,rot:rot,fw:FW,fh:FH,notes:B.classList.contains('notes')};}};
-fsIcon();size();var h0=top?parseInt(location.hash.slice(1),10):0;show(h0?h0-1:0,false);B.classList.add('ready');wake();
+S.forEach(function(s){s.classList.add('off');});
+fsIcon();var h0=top?parseInt(location.hash.slice(1),10):0,began=false;
+function begin(){if(began)return;began=true;size();show(h0?h0-1:0,false);B.classList.add('ready');wake();
 if(rot)toast('Gira il telefono in orizzontale.',3600);
-try{W.focus();}catch(e){}
+try{W.focus();}catch(e){}}
+/* se il viewport della pagina e' appena stato cambiato, la prima slide parte solo quando il browser l'ha applicato */
+if(size()){var bt=setTimeout(begin,1000);W.addEventListener('resize',function br(){W.removeEventListener('resize',br);clearTimeout(bt);setTimeout(begin,120);});}else begin();
 var lazy=function(){var i=0;(function step(){if(i>=N)return;hydrate(i++);setTimeout(step,60);})();};
 if(d.readyState==='complete')setTimeout(lazy,1200);else W.addEventListener('load',function(){setTimeout(lazy,1200);});
 })();</script></body></html>
