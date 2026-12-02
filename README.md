@@ -1,14 +1,14 @@
-# Il genio e i mattoncini
+# Flazio × Aruba · Visione
 
-Presentazione 3D riservata · Flazio × Aruba.
+Presentazione riservata. È servita da GitHub Pages e caricata nella pagina `presentazione-aruba` del sito.
 
-Apri `index.html` con Chrome (funziona anche offline: font, immagini e codice sono tutti dentro il file).
+- `index.html`: le slide e il visualizzatore
+- `assets/`: immagini (WebP) e font
 
 ## Comandi
 
-- Scroll, frecce ← → o barra spaziatrice: tappa successiva o precedente
+- Scroll, frecce ← → ↑ ↓, barra spaziatrice, tocco o swipe: avanti e indietro
 - N: note per chi presenta
-- I: indice
 - F: schermo intero
 
-I numeri di Lovable e le stime sui token sono illustrativi e segnati come tali nelle slide.
+Su telefono si vede sempre in orizzontale, anche con la rotazione bloccata.
